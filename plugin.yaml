@@ -1,0 +1,18 @@
+name: wechat-onebot-platform
+label: WeChat (OneBot)
+kind: platform
+version: 0.1.0
+description: Dedicated solwind WeChat adapter with native identities and capability-gated tools.
+author: Hermes contributors
+provides_tools:
+  - wechat_send_image
+  - wechat_send_file
+  - wechat_group_history
+  - wechat_recall
+python_dependencies:
+  - "wechat-onebot-client @ git+https://github.com/VoidInTheShell/solwind@eeded97b10b6c9cc954a360d191510635c5bfcee#subdirectory=clients/python"
+optional_env:
+  - name: WECHAT_ONEBOT_ACCESS_TOKEN
+    description: Access token of the dedicated solwind OneBot endpoint
+    prompt: solwind endpoint access token
+    password: true
