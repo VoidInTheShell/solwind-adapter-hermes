@@ -10,7 +10,7 @@ provides_tools:
   - wechat_group_history
   - wechat_recall
 python_dependencies:
-  - "wechat-onebot-client @ git+https://github.com/VoidInTheShell/solwind@eeded97b10b6c9cc954a360d191510635c5bfcee#subdirectory=clients/python"
+  - "wechat-onebot-client @ git+https://github.com/VoidInTheShell/solwind@82d003ea7bda2d8c1837521800020fb70f04d36c#subdirectory=clients/python"
 optional_env:
   - name: WECHAT_ONEBOT_ACCESS_TOKEN
     description: Access token of the dedicated solwind OneBot endpoint
