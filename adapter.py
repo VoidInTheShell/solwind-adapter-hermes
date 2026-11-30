@@ -145,7 +145,9 @@ class WechatOneBotAdapter(BasePlatformAdapter):
                     if cached:
                         event.media_urls.append(cached.path)
                         event.media_types.append(cached.media_type)
-                        event.media_filenames.append(media.file_name or "")
+                        # Hermes v0.22.5 has media URLs/types but no filename metadata field.
+                        if hasattr(event, "media_filenames"):
+                            event.media_filenames.append(media.file_name or "")
                         event.message_type = kinds[segment.type]
                 except (WechatOneBotError, OSError, ValueError) as exc:
                     logger.warning("Skipping WeChat %s media (%s)", segment.type, type(exc).__name__)

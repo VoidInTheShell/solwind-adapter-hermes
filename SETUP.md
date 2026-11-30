@@ -7,10 +7,16 @@ configurations can coexist with it.
 1. Install and enable the plugin:
 
    ```sh
-   hermes plugins install VoidInTheShell/solwind#adapters/hermes/wechat_onebot
-   hermes plugins enable wechat-onebot-platform
+   hermes plugins install VoidInTheShell/solwind#adapters/hermes/wechat_onebot --ref <commit-sha> --yes-deps --enable
+   # Upgrade with a new 40-character commit SHA:
+   hermes plugins install VoidInTheShell/solwind#adapters/hermes/wechat_onebot --force --ref <new-commit-sha> --yes-deps --enable
    ```
 
+   Replace SHA placeholders with the commit from SolWind Release notes. Use
+   `install --enable`, never a separate `plugins enable` (it adds tools to every
+   platform). Do not use `plugins update`, tree URLs or `@tag`; see [README.md](README.md).
+   If tools leaked, run `hermes tools disable wechat_onebot --platform <p>` for
+   each affected platform, and `hermes tools disable qq --platform wechat_onebot`.
    Use `hermes plugins list` to check the installed key.
 
 2. The client is bundled in `_vendor/`; no separate client install or Python
@@ -26,6 +32,7 @@ configurations can coexist with it.
 
    ```dotenv
    WECHAT_ONEBOT_ACCESS_TOKEN=replace-with-endpoint-token
+   WECHAT_ONEBOT_ALLOWED_USERS=wxid_fixture_operator
    ```
 
    Add this platform to that profile's `config.yaml`:
@@ -34,16 +41,17 @@ configurations can coexist with it.
    platforms:
      wechat_onebot:
        enabled: true
-       mode: reverse
-       host: 0.0.0.0
-       port: 8644
-       path: /wechat/ws
-       require_mention: true
-       allowed_groups: ["example@chatroom"]
-       allowed_users: ["wxid_operator"]
-       allow_admin_from: ["wxid_operator"]
-       group_allow_admin_from: ["wxid_operator"]
-       max_media_bytes: 33554432
+       extra:
+         mode: reverse
+         host: 0.0.0.0
+         port: 8644
+         path: /wechat/ws
+         require_mention: true
+         allowed_groups: ["example@chatroom"]
+         allowed_users: ["wxid_operator"]
+         allow_admin_from: ["wxid_operator"]
+         group_allow_admin_from: ["wxid_operator"]
+         max_media_bytes: 33554432
    ```
 
    All user/admin/room lists contain **native strings**, never mapped numbers.
@@ -57,7 +65,9 @@ configurations can coexist with it.
 
 4. In solwind, create a dedicated **wsClient** endpoint. Set its URL to
    `ws://<Hermes-host>:8644/wechat/ws`, use the same access token and Universal
-   API/event role. The host must be reachable from solwind (container service
+   API/event role. Non-loopback targets require `wss://` and a TLS listener/proxy;
+   the `ws://` example applies to a loopback target. Prefer forward mode for a
+   shared Docker network without TLS. The host must be reachable from solwind (container service
    names work only on a shared network). Hermes is the listener in this mode.
    The default bind is loopback; the example deliberately binds all interfaces.
 
@@ -67,12 +77,13 @@ configurations can coexist with it.
    platforms:
      wechat_onebot:
        enabled: true
-       mode: forward
-       url: ws://solwind-host:PORT/ENDPOINT_PATH
-       require_mention: true
-       allowed_users: ["wxid_operator"]
-       allow_admin_from: ["wxid_operator"]
-       group_allow_admin_from: ["wxid_operator"]
+       extra:
+         mode: forward
+         url: ws://solwind-host:PORT/ENDPOINT_PATH
+         require_mention: true
+         allowed_users: ["wxid_operator"]
+         allow_admin_from: ["wxid_operator"]
+         group_allow_admin_from: ["wxid_operator"]
    ```
 
    Use the actual URL/path from the solwind endpoint and the matching token.
@@ -83,7 +94,7 @@ configurations can coexist with it.
 5. Restart the existing gateway with its normal service/container mechanism.
    After the peer connects, the client queries `get_version_info` and
    `wechat_get_capabilities`. Optional tools become available for new sessions
-   from that capability response. Enable toolset `wechat_onebot` in `hermes tools`
+   from that capability response. Select toolset `wechat_onebot` only for the `wechat_onebot` platform
    if it is not already selected. The plugin provides `wechat_send_image`,
    `wechat_send_file`, `wechat_group_history`, and `wechat_recall`.
    No QQ tools or raw action pass-through are registered.

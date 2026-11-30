@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import inspect
 from dataclasses import asdict
 
 from hermes_constants import get_hermes_home
@@ -82,6 +83,8 @@ def invoke(name, args):
 
 
 def register_tools(ctx):
+    scope = ({"default_platforms": ("wechat_onebot",)}
+             if "default_platforms" in inspect.signature(ctx.register_tool).parameters else {})
     for name, (_, _, description) in _TOOLS.items():
         required = (["chat_id", "file", "request_id"] if name.startswith("wechat_send_") else
                     ["group_id"] if name == "wechat_group_history" else ["message_id"])
@@ -93,4 +96,4 @@ def register_tools(ctx):
             schema={"name": name, "description": description,
                     "parameters": {"type": "object", "properties": properties, "required": required}},
             handler=lambda args, _name=name, **kw: invoke(_name, args),
-            check_fn=lambda _name=name: available(_name))
+            check_fn=lambda _name=name: available(_name), **scope)

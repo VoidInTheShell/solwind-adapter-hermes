@@ -3,7 +3,11 @@ label: WeChat (OneBot)
 kind: platform
 version: 0.1.0
 description: Dedicated solwind WeChat adapter with native identities and capability-gated tools.
-author: Hermes contributors
+author: SolWind contributors
+requires_hermes: ">=0.22.5"
+license: MIT
+homepage: https://github.com/VoidInTheShell/solwind
+tags: [wechat, onebot, platform]
 provides_tools:
   - wechat_send_image
   - wechat_send_file

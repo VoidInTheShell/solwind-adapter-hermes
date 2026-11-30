@@ -78,9 +78,26 @@ def adapter(**extra):
     return WechatOneBotAdapter(PlatformConfig(enabled=True, token="test-token", extra=extra))
 
 
+@pytest.mark.parametrize("scoped", [False, True])
+def test_tool_scope_registration_across_hermes_versions(scoped):
+    registered = []
+
+    def legacy(*, name, toolset, description, schema, handler, check_fn):
+        registered.append({"name": name})
+
+    def modern(*, default_platforms=(), **kwargs):
+        registered.append({**kwargs, "default_platforms": default_platforms})
+
+    tools.register_tools(SimpleNamespace(register_tool=modern if scoped else legacy))
+    assert {item["name"] for item in registered} == set(tools._TOOLS)
+    if scoped:
+        assert all(item["default_platforms"] == ("wechat_onebot",) for item in registered)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["reverse", "forward"])
-async def test_native_ingress_transport_and_send(mode):
+@pytest.mark.parametrize("is_reconnect", [False, True])
+async def test_native_ingress_transport_and_send(mode, is_reconnect):
     gateway = Gateway()
     server = None
     peer_task = None
@@ -94,7 +111,7 @@ async def test_native_ingress_transport_and_send(mode):
     received = asyncio.Event()
     bot.handle_message.side_effect = lambda event: received.set()
     try:
-        assert await bot.connect()
+        assert await bot.connect(is_reconnect=is_reconnect)
         if mode == "reverse":
             peer = await connect(bot.client.bound_url, additional_headers={"Authorization": "Bearer test-token",
                                  "X-Self-ID": "9", "X-Client-Role": "Universal"}, proxy=None)
@@ -261,6 +278,7 @@ async def test_inbound_media_downloaded_from_gateway(kind, mime, payload, expect
         await bot._on_message(event)
         received = bot.handle_message.call_args.args[0]
         assert received.message_type.value == expected
+        assert len(received.media_types) == len(received.media_urls) == 1
         from pathlib import Path
         assert Path(received.media_urls[0]).is_file()
         if kind != "image":
