@@ -4,29 +4,23 @@ This is a separate platform, `wechat_onebot`, displayed as **WeChat (OneBot)**.
 The solwind peer must report `platform=wechat`. Existing QQ and `weixin`
 configurations can coexist with it.
 
-1. Install from SolWind with `hermes plugins install VoidInTheShell/solwind#adapters/hermes/wechat_onebot`. Run `hermes plugins list` and enable the installed key if needed. The source-deployment paths below must be replaced with the installed user plugin directory.
-
-2. Prepare the pinned client dependency **in the interpreter that runs Hermes**.
-   Hermes currently warns that direct Git URL dependencies are not installed by
-   its normal plugin PM sync. Do not assume enabling the plugin installs it.
-   The plugin declares its pin in both `plugin.yaml` and `requirements.txt`.
-   A PM-only development/source-deployment recipe is below (run at checkout root;
-   `HERMES_PYTHON` must point to that deployment's existing interpreter):
+1. Install and enable the plugin:
 
    ```sh
-   "$HERMES_PYTHON" -m pm.build_env \
-     --out plugins/platforms/wechat_onebot/.client-runtime \
-     --requirements plugins/platforms/wechat_onebot/requirements.txt
-   "$HERMES_PYTHON" -c 'import site; from pathlib import Path; root=Path("plugins/platforms/wechat_onebot/.client-runtime"); paths=list(root.glob("lib/python*/site-packages"))+list(root.glob("Lib/site-packages")); assert len(paths)==1; Path(site.getsitepackages()[0],"wechat-onebot-client.pth").write_text(str(paths[0].resolve())+"\n")'
-   "$HERMES_PYTHON" -c 'import wechat_onebot_client; print(wechat_onebot_client.__file__)'
+   hermes plugins install VoidInTheShell/solwind#adapters/hermes/wechat_onebot
+   hermes plugins enable wechat-onebot-platform
    ```
 
-   This adds the plugin-owned dependency environment to Hermes' interpreter search
-   path, without copying the library. Recreate that path file after replacing the
-   Hermes environment. Container deployments must include both directories in the
-   image/mounts with the same absolute paths; this recipe is not a packaged-image
-   installer. The library requires Python >=3.11, websockets >=15,<17 and httpx
-   >=0.27,<1. No live deployment installation was performed for this change.
+   Use `hermes plugins list` to check the installed key.
+
+2. The client is bundled in `_vendor/`; no separate client install or Python
+   path configuration is needed. Hermes PM installs the bounded index packages
+   in `python_dependencies`. If dependencies need repair, run:
+
+   ```sh
+   hermes pm repair
+   hermes plugins doctor
+   ```
 
 3. Put the endpoint's secret in the owning Hermes profile's `.env`:
 
@@ -120,12 +114,11 @@ sends mean upstream acceptance, not proof of recipient delivery.
 
 ## Verification
 
-Use the framework runner, with the pinned client importable in its interpreter:
+Use the shared CI runner against a disposable framework checkout (see adapters/README.md):
 
 ```sh
-HERMES_PYTHON=/path/to/test/python scripts/run_tests.sh tests/plugins/platforms/wechat_onebot/test_adapter.py -q
-python scripts/check --staged
-hermes plugins validate plugins/platforms/wechat_onebot
+ADAPTER_PYTHON=3.14 bash adapters/test-adapter.sh hermes <temporary-framework> <temporary-venv>
+hermes plugins doctor <installed-plugin-directory>
 ```
 
 The tests use in-process WS/HTTP peers, temporary state and synthetic identities.

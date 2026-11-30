@@ -193,7 +193,7 @@ async def test_capability_tools_and_media(tmp_path, monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("capabilities", [None, {"platform": "wechat", "actions": [], "segments": [], "media": {}}])
 async def test_adapter_calls_gateway_without_capability_advertisement(capabilities):
-    from wechat_onebot_client import parse_event, UnsupportedActionError
+    from plugins.platforms.wechat_onebot._vendor.wechat_onebot_client import parse_event, UnsupportedActionError
 
     gateway = Gateway()
     gateway.caps = capabilities
@@ -239,7 +239,7 @@ async def test_adapter_calls_gateway_without_capability_advertisement(capabiliti
     ("image", "image/png", base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg=="), "photo"),
 ])
 async def test_inbound_media_downloaded_from_gateway(kind, mime, payload, expected):
-    from wechat_onebot_client import parse_event
+    from plugins.platforms.wechat_onebot._vendor.wechat_onebot_client import parse_event
 
     async def media(reader, writer):
         await reader.readuntil(b"\r\n\r\n")
@@ -249,7 +249,7 @@ async def test_inbound_media_downloaded_from_gateway(kind, mime, payload, expect
         await writer.wait_closed()
     server = await asyncio.start_server(media, "127.0.0.1", 0)
     url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/media/voice"
-    from wechat_onebot_client import WechatOneBotClient
+    from plugins.platforms.wechat_onebot._vendor.wechat_onebot_client import WechatOneBotClient
     bot = adapter(require_mention=False)
     bot.client = WechatOneBotClient.reverse()
     bot.handle_message = AsyncMock()
@@ -303,3 +303,11 @@ def test_native_admin_policy():
     assert source.user_id in policy.admin_user_ids
     assert "123" not in policy.admin_user_ids
     assert "wxid_admin" not in policy.admin_user_ids
+
+
+def test_plugin_import_without_external_client():
+    """Load a fresh plugin with the public client import explicitly blocked."""
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, "-c", 'import importlib\nimport importlib.abc\nimport sys\nclass BlockExternalClient(importlib.abc.MetaPathFinder):\n    def find_spec(self, fullname, path=None, target=None):\n        if fullname == "wechat_onebot_client" or fullname.startswith("wechat_onebot_client."):\n            raise ModuleNotFoundError("External client forbidden in standalone plugin test")\nsys.meta_path.insert(0, BlockExternalClient())\nplugin = importlib.import_module("plugins.platforms.wechat_onebot.adapter")\nclient = importlib.import_module("plugins.platforms.wechat_onebot._vendor.wechat_onebot_client")\nassert client.WechatOneBotClient.__module__.startswith("plugins.platforms.wechat_onebot._vendor.")\nassert "wechat_onebot_client" not in sys.modules\nassert plugin.check_requirements()\n'], check=True)

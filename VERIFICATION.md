@@ -1,5 +1,9 @@
 # D2 verification report
 
+Historical report. D4 supersedes dependency installation below: the client now
+ships in `_vendor/`, and Hermes PM installs bounded index dependencies. Follow
+[SETUP.md](SETUP.md) for current installation and [D4 verification](../../VERIFICATION.md).
+
 Implementation commit: `7eb25218b3` (`feat: add dedicated solwind WeChat OneBot platform plugin`).
 The subsequent test/documentation commit is recorded in the worker completion receipt.
 
@@ -49,8 +53,7 @@ No core or existing platform files were changed.
 Follow [SETUP.md](SETUP.md) in order:
 
 1. Apply the plugin to the existing Hermes checkout and enable `platforms/wechat_onebot`.
-2. Build the pinned client in a plugin-owned runtime with Hermes PM and make it importable
-   by the existing gateway interpreter; the guide contains the exact commands.
+2. Use the bundled client; run `hermes pm repair` if ordinary dependencies need repair.
 3. Set profile-scoped `WECHAT_ONEBOT_ACCESS_TOKEN`, native `allowed_users`, native
    `allow_admin_from` / `group_allow_admin_from`, and optional native `allowed_groups`.
 4. Default reverse mode: Hermes listens on `127.0.0.1:8644/wechat/ws`; choose a reachable
@@ -67,5 +70,4 @@ No real solwind endpoint, account, deployed container, live message or end-to-en
 session was used. Installed deployment onboarding remains an acceptance task.
 Proactive sends without a native reply anchor must supply and persist `metadata.request_id`
 for process-level retry safety. Agent send tools require that ID explicitly.
-Direct Git dependency admission remains a documented framework limitation, with an explicit
-PM-based source-deployment recipe; this is not an automatic packaged-image installer.
+This historical run predates the bundled-client installation described in SETUP.md.

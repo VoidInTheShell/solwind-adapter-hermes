@@ -54,8 +54,9 @@ class WechatOneBotAdapter(BasePlatformAdapter):
         self.loop = None
         self._dedup = MessageDeduplicator()
 
-    async def connect(self):
-        from wechat_onebot_client import WechatOneBotClient
+    # Current Hermes calls connect(*, is_reconnect=...); accept it and future keyword options.
+    async def connect(self, *, is_reconnect: bool = False, **_options):
+        from ._vendor.wechat_onebot_client import WechatOneBotClient
         from .tools import bind_adapter
 
         opts = self.options
@@ -90,7 +91,7 @@ class WechatOneBotAdapter(BasePlatformAdapter):
         self._mark_disconnected()
 
     async def _on_message(self, incoming):
-        from wechat_onebot_client import WechatOneBotError
+        from ._vendor.wechat_onebot_client import WechatOneBotError
 
         if incoming.is_self_sent or incoming.user_id == incoming.self_id:
             return
@@ -119,7 +120,7 @@ class WechatOneBotAdapter(BasePlatformAdapter):
         await self.handle_message(event)
 
     async def _read_segments(self, incoming, event):
-        from wechat_onebot_client import MediaDownloadOptions, WechatOneBotError
+        from ._vendor.wechat_onebot_client import MediaDownloadOptions, WechatOneBotError
 
         kinds = {"image": MessageType.PHOTO, "record": MessageType.VOICE, "file": MessageType.DOCUMENT,
                  "video": MessageType.VIDEO}
@@ -161,7 +162,7 @@ class WechatOneBotAdapter(BasePlatformAdapter):
                               raw_response=raw, retryable=False)
         native = None
         if outcome.message_id is not None:
-            from wechat_onebot_client import WechatOneBotError
+            from ._vendor.wechat_onebot_client import WechatOneBotError
             try:
                 native = await self.client.resolve_to_native_id("message", outcome.message_id)
             except WechatOneBotError as exc:
@@ -169,7 +170,7 @@ class WechatOneBotAdapter(BasePlatformAdapter):
         return SendResult(True, message_id=native, raw_response=raw)
 
     async def send(self, chat_id, content, reply_to=None, metadata=None):
-        from wechat_onebot_client import reply_segment, text_segment, at_segment
+        from ._vendor.wechat_onebot_client import reply_segment, text_segment, at_segment
 
         metadata = metadata or {}
         segments = []
@@ -227,7 +228,7 @@ class WechatOneBotAdapter(BasePlatformAdapter):
 
 def check_requirements():
     from importlib.util import find_spec
-    return find_spec("wechat_onebot_client") is not None
+    return all(find_spec(name) is not None for name in ("websockets", "httpx"))
 
 
 def register(ctx):
@@ -236,6 +237,6 @@ def register(ctx):
     ctx.register_platform(name=NAME, label="WeChat (OneBot)", adapter_factory=WechatOneBotAdapter,
         check_fn=check_requirements, is_connected=lambda cfg: bool(cfg.enabled),
         allowed_users_env="WECHAT_ONEBOT_ALLOWED_USERS", allow_all_env="WECHAT_ONEBOT_ALLOW_ALL_USERS",
-        install_hint="Install this plugin's pinned python_dependencies using Hermes PM",
+        install_hint="Run hermes pm repair to install this plugin's python_dependencies",
         platform_hint="WeChat via solwind. Use native wxid/room IDs. Uncertain sends must never be resent.")
     register_tools(ctx)

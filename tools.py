@@ -48,7 +48,7 @@ async def execute(adapter, name, args):
                                           {"request_id": args["request_id"]})
         return asdict(result)
     if name == "wechat_group_history":
-        from wechat_onebot_client import parse_message, extract_plain_text
+        from ._vendor.wechat_onebot_client import parse_message, extract_plain_text
 
         group = await adapter.client.resolve_to_numeric_id("group", args["group_id"])
         result = await adapter.client.call_action("get_group_msg_history", {"group_id": group, "count": 20})
@@ -67,7 +67,7 @@ async def execute(adapter, name, args):
 
 
 def invoke(name, args):
-    from wechat_onebot_client import WechatOneBotError
+    from ._vendor.wechat_onebot_client import WechatOneBotError
 
     if not available(name):
         return json.dumps({"error": "WeChat gateway capability unavailable"})
