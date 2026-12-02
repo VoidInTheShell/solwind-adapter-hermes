@@ -65,9 +65,8 @@ configurations can coexist with it.
 
 4. In solwind, create a dedicated **wsClient** endpoint. Set its URL to
    `ws://<Hermes-host>:8644/wechat/ws`, use the same access token and Universal
-   API/event role. Non-loopback targets require `wss://` and a TLS listener/proxy;
-   the `ws://` example applies to a loopback target. Prefer forward mode for a
-   shared Docker network without TLS. The host must be reachable from solwind (container service
+   API/event role. Plain `ws://` works on loopback, LAN, and shared Docker
+   networks; use `wss://` with a TLS listener/proxy for public addresses. The host must be reachable from solwind (container service
    names work only on a shared network). Hermes is the listener in this mode.
    The default bind is loopback; the example deliberately binds all interfaces.
 
