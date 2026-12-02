@@ -1,7 +1,7 @@
 name: wechat-onebot-platform
 label: WeChat (OneBot)
 kind: platform
-version: 0.1.0
+version: 0.1.1
 description: Dedicated solwind WeChat adapter with native identities and capability-gated tools.
 author: SolWind contributors
 requires_hermes: ">=0.22.5"
