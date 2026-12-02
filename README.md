@@ -1,3 +1,6 @@
+> 本插件源码维护在 [VoidInTheShell/solwind](https://github.com/VoidInTheShell/solwind) 的 `adapters/hermes/wechat_onebot/` 目录。
+> 独立仓库 [solwind-adapter-hermes](https://github.com/VoidInTheShell/solwind-adapter-hermes) 仅在每次正式版发布时自动镜像同步，问题反馈与修改请提交到主仓库。
+
 # Hermes 微信插件
 
 支持 Hermes **>=0.22.5**；平台名 `wechat_onebot`，与 QQ 和 iLink `weixin` 独立。
